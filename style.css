@@ -1,0 +1,560 @@
+/* =====================================================================
+   POS Practice - style.css
+   Simple styling. Colours are defined once as variables at the top, so
+   you can change the look of the whole page in one place.
+   ===================================================================== */
+
+:root {
+  --bg: #f4f5f7;            /* page background */
+  --card: #ffffff;          /* sections and product cards */
+  --text: #1f2933;          /* main text colour */
+  --muted: #6b7280;         /* lighter text */
+  --primary: #2563eb;       /* blue buttons */
+  --primary-bg: #eff6ff;    /* light blue background for highlighted cards */
+  --danger: #dc2626;        /* red buttons and error text */
+  --success: #15803d;       /* green messages */
+  --warning: #b45309;       /* orange text for low stock */
+  --warning-bg: #fef3c7;    /* light orange row background for low stock */
+  --border: #e5e7eb;        /* thin lines */
+  --input-border: #cbd5e1;  /* border of text boxes */
+}
+
+/* --- Basic reset: makes widths easier to reason about --- */
+* {
+  box-sizing: border-box;
+}
+
+/* Anything with the hidden attribute is really hidden, even when another
+   rule gives it display: grid or display: flex */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* --- Top bar with title and navigation --- */
+.topbar {
+  position: sticky;         /* stays visible while scrolling */
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.topbar nav {
+  display: flex;
+  flex-wrap: wrap;          /* many links -> they wrap onto a second line */
+  gap: 4px 14px;
+  font-size: 0.95rem;
+}
+
+.topbar nav a {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.topbar nav a:hover,
+.topbar nav a.active {      /* .active = the page you are on */
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* --- Main content and sections --- */
+main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 24px;
+  scroll-margin-top: 96px;  /* leave room for the sticky top bar when jumping to a #section */
+}
+
+section h2 {
+  margin: 0 0 16px;
+  font-size: 1.25rem;
+}
+
+section h3 {
+  margin: 24px 0 8px;
+  font-size: 1rem;
+}
+
+section h2 + h3 {
+  margin-top: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.negative {
+  color: var(--danger);
+}
+
+/* --- Product cards in a responsive grid --- */
+.product-grid {
+  display: grid;
+  /* as many 180px-wide columns as fit, stretched to fill the row */
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.product-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.product-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.product-card .category {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.product-card .price {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* "Stock: 12" line on each card; turns orange when stock is low */
+.product-card .stock {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.product-card .stock.low {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+/* push the button to the bottom of the card */
+.product-card button {
+  margin-top: auto;
+}
+
+/* --- Tables --- */
+.table-wrap {
+  overflow-x: auto;         /* scroll sideways on small screens */
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+/* keep the contents of a cell on one line (e.g. an input next to a button) */
+.nowrap,
+.qty {
+  white-space: nowrap;
+}
+
+.qty span {
+  display: inline-block;
+  min-width: 28px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.total {
+  font-size: 1.1rem;
+  text-align: right;
+  margin: 16px 0 0;
+}
+
+/* warning under an item name in the cart: "only 2 in stock" */
+.cart-warning {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--warning);
+}
+
+/* refunded sale: total crossed out, grey "Refunded" badge */
+.refunded {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* --- Inventory table --- */
+
+/* rows where stock is at or below the threshold */
+.low-stock td {
+  background: var(--warning-bg);
+}
+
+/* small number boxes inside the inventory table */
+.stock-input,
+.threshold-input,
+.cost-input,
+.restock-input {
+  width: 100px;
+}
+
+/* --- Stock history table: green for +, red for - --- */
+.plus {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.minus {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* --- Purchase order details (a table inside a table row) --- */
+.details-row > td {
+  background: var(--bg);
+  padding: 8px 16px 16px;
+}
+
+.details-row table {
+  width: auto;
+  min-width: 60%;
+}
+
+.details-row th,
+.details-row td {
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+
+/* --- Forms and inputs --- */
+input,
+select {
+  font: inherit;            /* same font as the rest of the page */
+  padding: 7px 10px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+}
+
+/* boxes that are filled in by JavaScript and cannot be typed in */
+input.readonly {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+/* forms: labels and inputs in a responsive grid */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;         /* the button lines up with the inputs */
+  margin-bottom: 16px;
+}
+
+.form-grid label {
+  display: flex;
+  flex-direction: column;   /* label text above its input */
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.form-grid input,
+.form-grid select {
+  width: 100%;
+}
+
+/* "Show: [All products]" style dropdowns and date boxes */
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+
+/* --- Dashboard --- */
+.formulas {
+  margin: 4px 0 20px;
+  padding-left: 20px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.formulas li {
+  margin-bottom: 2px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card.highlight {
+  background: var(--primary-bg);
+  border-color: #bfdbfe;
+}
+
+.card .label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.card .value {
+  font-size: 1.3rem;
+}
+
+.card .note {
+  font-size: 0.75rem;
+  color: var(--warning);
+}
+
+/* --- Buttons --- */
+.btn {
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--border);
+  color: var(--text);
+}
+
+.btn:hover {
+  filter: brightness(0.92);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-small {
+  padding: 4px 10px;
+  font-size: 0.9rem;
+}
+
+.btn-big {
+  padding: 12px 32px;
+  font-size: 1.1rem;
+}
+
+/* --- Short messages (e.g. "Payment successful!") --- */
+.message {
+  color: var(--success);
+  font-weight: 600;
+  min-height: 1.5em;        /* keep the space so the page doesn't jump */
+}
+
+.message.error {
+  color: var(--danger);
+}
+
+/* --- AI Team page: matches the existing white cards and blue accents --- */
+.ai-panel {
+  min-width: 0;
+  margin: 16px 0;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.ai-panel h3 {
+  margin: 0 0 12px;
+}
+
+.ai-login-form {
+  align-items: end;
+}
+
+.ai-toolbar,
+.ai-actions,
+.ai-agent-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ai-toolbar {
+  margin: 10px 0;
+}
+
+.ai-actions {
+  flex-wrap: wrap;
+}
+
+.ai-request-row label {
+  display: grid;
+  gap: 4px;
+}
+
+.ai-agent-grid,
+.ai-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 14px;
+  margin: 12px 0 20px;
+}
+
+.ai-agent-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  background: #f8fbff;
+}
+
+.ai-agent-card h4 {
+  margin: 0;
+  color: #1e3a8a;
+}
+
+.ai-agent-card p {
+  min-height: 4.5em;
+  margin: 10px 0;
+  color: var(--text);
+}
+
+.ai-agent-card small {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.ai-status {
+  display: inline-block;
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #075985;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.ai-status-succeeded,
+.ai-status-ready,
+.ai-status-delivered {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ai-status-failed,
+.ai-status-provider-disabled,
+.ai-status-uncertain {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.ai-status-running,
+.ai-status-pending,
+.ai-status-retry-wait {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.ai-dashboard-grid .ai-panel {
+  margin: 0;
+}
+
+#ai-dashboard-message {
+  min-height: 1.5em;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 620px) {
+  .ai-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ai-agent-card p {
+    min-height: 0;
+  }
+}

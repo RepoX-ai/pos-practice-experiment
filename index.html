@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>POS Practice</title>
+  <!-- Our own stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== HEADER: title + navigation =====
+       Each link points to a section id (#dashboard, #cart, ...). app.js
+       shows only the sections that belong to that page (see data-page on
+       the sections below) and hides the rest. -->
+  <header class="topbar">
+    <h1>POS Practice</h1>
+    <nav>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#ai-team">AI Team</a>
+      <a href="#products">Products</a>
+      <a href="#cart">Cart (<span id="cart-count">0</span>)</a>
+      <a href="#checkout">Checkout</a>
+      <a href="#history">Sales History</a>
+      <a href="#inventory">Inventory</a>
+      <a href="#stock-history">Stock History</a>
+      <a href="#purchase-orders">Purchase Orders</a>
+      <a href="#suppliers">Suppliers</a>
+      <a href="#ingredients">Ingredients</a>
+      <a href="#expenses">Expenses</a>
+      <a href="#waste">Waste</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Sections with the same data-page value are shown together as one page. -->
+
+    <!-- ===== DASHBOARD ===== -->
+    <section id="dashboard" data-page="dashboard">
+      <h2>Dashboard</h2>
+
+      <div class="filter-row">
+        <label class="filter">Period
+          <select id="period-select">
+            <option value="today">Today</option>
+            <option value="week">This Week</option>
+            <option value="month" selected>This Month</option>
+            <option value="custom">Custom range</option>
+          </select>
+        </label>
+        <!-- only shown when "Custom range" is chosen -->
+        <span id="custom-dates" class="filter-row" hidden>
+          <label class="filter">From <input id="period-start" type="date"></label>
+          <label class="filter">To <input id="period-end" type="date"></label>
+        </span>
+        <span id="period-label" class="muted"></span>
+      </div>
+
+      <!-- Short explanation of every number, so the owner can trust them -->
+      <ul class="formulas">
+        <li><strong>Total Sales</strong>: every sale in the period, before refunds.</li>
+        <li><strong>Orders</strong>: number of sales in the period that were not refunded.</li>
+        <li><strong>Average Order Value</strong>: Net Sales divided by Orders (0 when there are no orders).</li>
+        <li><strong>Refunded</strong>: total of the sales in the period that were refunded.</li>
+        <li><strong>Net Sales</strong>: Total Sales minus Refunded.</li>
+        <li><strong>COGS</strong> (cost of goods sold): ingredient cost of the items in non-refunded sales, from each product's recipe, or its Cost field when it has no recipe.</li>
+        <li><strong>Gross Profit</strong>: Net Sales minus COGS.</li>
+        <li><strong>Operating Expenses</strong>: all expenses in the period except "Purchases".</li>
+        <li><strong>Waste Cost</strong>: cost of the waste entries in the period.</li>
+        <li><strong>Estimated Profit</strong>: Gross Profit minus Operating Expenses minus Waste Cost.</li>
+      </ul>
+
+      <div class="cards">
+        <div class="card"><span class="label">Total Sales</span><strong class="value" id="dash-total-sales">Rp 0</strong></div>
+        <div class="card"><span class="label">Orders</span><strong class="value" id="dash-orders">0</strong></div>
+        <div class="card"><span class="label">Average Order Value</span><strong class="value" id="dash-aov">Rp 0</strong></div>
+        <div class="card"><span class="label">Refunded</span><strong class="value" id="dash-refunded">Rp 0</strong></div>
+        <div class="card highlight"><span class="label">Net Sales</span><strong class="value" id="dash-net-sales">Rp 0</strong></div>
+        <div class="card">
+          <span class="label">COGS</span><strong class="value" id="dash-cogs">Rp 0</strong>
+          <small class="note" id="dash-cogs-note"></small>
+        </div>
+        <div class="card"><span class="label">Gross Profit</span><strong class="value" id="dash-gross-profit">Rp 0</strong></div>
+        <div class="card"><span class="label">Operating Expenses</span><strong class="value" id="dash-expenses">Rp 0</strong></div>
+        <div class="card"><span class="label">Waste Cost</span><strong class="value" id="dash-waste">Rp 0</strong></div>
+        <div class="card highlight"><span class="label">Estimated Profit</span><strong class="value" id="dash-profit">Rp 0</strong></div>
+      </div>
+
+      <p class="muted">
+        Purchase orders in this period: <strong id="dash-purchases">Rp 0</strong>.
+        Shown for information only: purchases are not subtracted again, because
+        ingredient costs are already inside COGS.
+      </p>
+    </section>
+
+    <!-- ===== AI TEAM DASHBOARD ===== -->
+    <section id="ai-team" data-page="ai-team">
+      <h2>AI Team Dashboard</h2>
+      <p class="muted">Review agent activity, reports, Telegram delivery, and recommendations. Agent permissions are read-only.</p>
+
+      <div id="ai-auth-panel" class="ai-panel">
+        <h3>Sign in to the backend</h3>
+        <p class="muted">Use an owner or manager account. Your access token stays in memory and is cleared when you leave this page.</p>
+        <form id="ai-login-form" class="form-grid ai-login-form">
+          <label>Email <input id="ai-login-email" type="email" autocomplete="username" required></label>
+          <label>Password <input id="ai-login-password" type="password" autocomplete="current-password" required></label>
+          <button class="btn btn-primary" type="submit">Sign in</button>
+        </form>
+        <p id="ai-auth-message" class="message" role="status" aria-live="polite"></p>
+      </div>
+
+      <div id="ai-dashboard-panel" hidden>
+        <div class="ai-toolbar">
+          <span id="ai-user-label" class="muted"></span>
+          <div class="ai-actions">
+            <button id="ai-refresh-button" class="btn" type="button">Refresh</button>
+            <button id="ai-logout-button" class="btn" type="button">Sign out</button>
+          </div>
+        </div>
+        <p id="ai-dashboard-message" class="message" role="status" aria-live="polite"></p>
+
+        <h3>AI employees</h3>
+        <div id="ai-agent-grid" class="ai-agent-grid"></div>
+
+        <div class="ai-panel">
+          <h3>Manual requests</h3>
+          <div class="ai-actions ai-request-row">
+            <label>Agent
+              <select id="ai-agent-select">
+                <option value="inventory_manager">Inventory Manager</option>
+                <option value="finance_analyst">Finance Analyst</option>
+                <option value="sales_analyst">Sales Analyst</option>
+                <option value="operations_manager">Operations Manager</option>
+              </select>
+            </label>
+            <button id="ai-run-agent-button" class="btn btn-primary" type="button">Run agent</button>
+            <label>Telegram report
+              <select id="ai-report-select">
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="low_stock">Low stock</option>
+              </select>
+            </label>
+            <button id="ai-request-report-button" class="btn btn-primary" type="button">Send report</button>
+          </div>
+          <p class="muted">Manual report requests are delivered to the configured authorized Telegram chats.</p>
+        </div>
+
+        <div class="ai-dashboard-grid">
+          <div class="ai-panel">
+            <h3>Recent tasks</h3>
+            <div class="table-wrap"><table><thead><tr><th>Agent</th><th>Status</th><th>Started</th><th>Approval</th></tr></thead><tbody id="ai-task-list"></tbody></table></div>
+            <p id="ai-task-empty" class="muted">No agent tasks yet.</p>
+          </div>
+          <div class="ai-panel">
+            <h3>Recent reports</h3>
+            <div class="table-wrap"><table><thead><tr><th>Agent</th><th>Summary</th><th>Status</th><th>Date</th></tr></thead><tbody id="ai-report-list"></tbody></table></div>
+            <p id="ai-report-empty" class="muted">No saved reports yet.</p>
+          </div>
+          <div class="ai-panel">
+            <h3>Pending recommendations</h3>
+            <div class="table-wrap"><table><thead><tr><th>Item</th><th>Current</th><th>Minimum</th><th>Suggested restock</th><th>Review state</th></tr></thead><tbody id="ai-recommendation-list"></tbody></table></div>
+            <p id="ai-recommendation-empty" class="muted">No items need review.</p>
+          </div>
+          <div class="ai-panel">
+            <h3>Pending approvals</h3>
+            <div class="table-wrap"><table><thead><tr><th>Agent</th><th>Task</th><th>State</th><th>Date</th></tr></thead><tbody id="ai-approval-list"></tbody></table></div>
+            <p id="ai-approval-empty" class="muted">No approval requests are pending.</p>
+          </div>
+          <div class="ai-panel">
+            <h3>Telegram notifications</h3>
+            <div class="table-wrap"><table><thead><tr><th>Type</th><th>Event</th><th>Result</th><th>Date</th></tr></thead><tbody id="ai-telegram-list"></tbody></table></div>
+            <p id="ai-telegram-empty" class="muted">No Telegram activity recorded.</p>
+          </div>
+          <div class="ai-panel">
+            <h3>Execution logs and errors</h3>
+            <div class="table-wrap"><table><thead><tr><th>Agent</th><th>Level</th><th>Event</th><th>Details</th><th>Date</th></tr></thead><tbody id="ai-log-list"></tbody></table></div>
+            <p id="ai-log-empty" class="muted">No execution logs yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PRODUCTS (cashier page, together with Cart and Checkout) ===== -->
+    <section id="products" data-page="pos">
+      <h2>Products</h2>
+      <div id="product-list" class="product-grid">
+        <!-- filled by JavaScript -->
+      </div>
+    </section>
+
+    <!-- ===== CART ===== -->
+    <section id="cart" data-page="pos">
+      <h2>Cart</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Price</th>
+              <th>Qty</th>
+              <th>Subtotal</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="cart-items">
+            <!-- filled by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <p id="cart-empty" class="muted">Your cart is empty.</p>
+      <p class="total">Total: <strong id="cart-total">Rp 0</strong></p>
+    </section>
+
+    <!-- ===== CHECKOUT ===== -->
+    <section id="checkout" data-page="pos">
+      <h2>Checkout</h2>
+      <p>Amount to pay: <strong id="checkout-total">Rp 0</strong></p>
+      <button id="pay-button" class="btn btn-primary btn-big">Pay</button>
+      <!-- A short message appears here after paying (or when stock is short) -->
+      <p id="pay-message" class="message"></p>
+    </section>
+
+    <!-- ===== SALES HISTORY ===== -->
+    <section id="history" data-page="history">
+      <h2>Sales History</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Items</th>
+              <th>Total</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="sales-list">
+            <!-- filled by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <p id="history-empty" class="muted">No sales yet.</p>
+      <button id="clear-history-button" class="btn btn-danger">Clear history</button>
+    </section>
+
+    <!-- ===== INVENTORY (shown together with Recipes) ===== -->
+    <section id="inventory" data-page="inventory">
+      <h2>Inventory</h2>
+
+      <!-- Form to add a new product. app.js listens for its "submit" event. -->
+      <h3>Add a new product</h3>
+      <form id="add-product-form" class="form-grid">
+        <label>Name
+          <input id="new-name" type="text" required placeholder="e.g. Teh Tarik">
+        </label>
+        <label>Category
+          <input id="new-category" type="text" required placeholder="e.g. Drinks">
+        </label>
+        <label>Price (Rp)
+          <input id="new-price" type="number" min="0" step="1" required placeholder="e.g. 12000">
+        </label>
+        <label>Cost (Rp, optional)
+          <input id="new-cost" type="number" min="0" step="any" placeholder="used when no recipe">
+        </label>
+        <label>Starting stock
+          <input id="new-stock" type="number" min="0" step="1" required value="10">
+        </label>
+        <label>Low-stock threshold
+          <input id="new-threshold" type="number" min="0" step="1" required value="5">
+        </label>
+        <button type="submit" class="btn btn-primary">Add product</button>
+      </form>
+
+      <h3>Stock levels</h3>
+      <p class="muted">
+        Change the stock, the low-stock threshold or the cost and click <strong>Save</strong>.
+        To add stock, type an amount and click <strong>Add stock</strong>.
+        Rows turn orange when stock is at or below the threshold.
+      </p>
+      <p id="inventory-message" class="message"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Category</th>
+              <th>Stock</th>
+              <th>Low-stock at</th>
+              <th>Cost (Rp)</th>
+              <th>Restock</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-list">
+            <!-- filled by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== RECIPES =====
+         Which ingredients go into ONE unit of a product. The dashboard uses
+         the recipe cost as the product's COGS. -->
+    <section id="recipes" data-page="inventory">
+      <h2>Recipes</h2>
+      <p class="muted">
+        Pick a product and list the ingredients used for one unit sold.
+        Products without a recipe use their Cost field on the dashboard.
+      </p>
+      <label class="filter">Product
+        <select id="recipe-product"></select>
+      </label>
+      <form id="add-recipe-line-form" class="form-grid">
+        <label>Ingredient
+          <select id="recipe-ingredient"></select>
+        </label>
+        <label>Qty per unit sold
+          <input id="recipe-qty" type="number" min="0" step="any" required placeholder="e.g. 15">
+        </label>
+        <button type="submit" class="btn btn-primary">Add ingredient</button>
+      </form>
+      <p id="recipe-message" class="message"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ingredient</th>
+              <th>Qty</th>
+              <th>Cost per unit</th>
+              <th>Line cost</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="recipe-list">
+            <!-- filled by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <p id="recipe-empty" class="muted">No recipe yet for this product.</p>
+      <p class="total">Recipe cost per unit: <strong id="recipe-cost">Rp 0</strong></p>
+    </section>
+
+    <!-- ===== STOCK HISTORY ===== -->
+    <section id="stock-history" data-page="stock-history">
+      <h2>Stock History</h2>
+      <label class="filter">Show
+        <select id="stock-filter">
+          <option value="all">All products</option>
+          <!-- one option per product is added by JavaScript -->
+        </select>
+      </label>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date &amp; time</th>
+              <th>Product</th>
+              <th>Type</th>
+              <th>Change</th>
+              <th>Resulting stock</th>
+            </tr>
+          </thead>
+          <tbody id="stock-history-list">
+            <!-- filled by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <p id="stock-history-empty" class="muted">No stock changes to show.</p>
+    </section>
+
+    <!-- ===== PURCHASE ORDERS ===== -->
+    <section id="purchase-orders" data-page="purchase-orders">
+      <h2>Purchase Orders</h2>
+
+      <h3>New purchase order</h3>
+      <!-- Submitting this form adds ONE line to the current order -->
+      <form id="po-line-form" class="form-grid">
+        <label>Date
+          <input id="po-date" type="date" required>
+        </label>
+        <label>Supplier
+          <select id="po-supplier"></select>
+        </label>
+        <label>Ingredient
+          <select id="po-ingredient"></select>
+        </label>
+        <label>QTY
+          <input id="po-qty" type="number" min="0" step="any" required placeholder="0">
+        </label>
+        <label>Unit
+          <input id="po-unit" type="text" class="readonly" readonly>
+        </label>
+        <label>Cost per unit (Rp)
+          <input id="po-cost" type="number" min="0" step="any" required>
+        </label>
+        <label>Total
+          <input id="po-total" type="text" class="readonly" readonly value="Rp 0">
+        </label>
+        <button type="submit" class="btn btn-primary">Add to order</button>
+      </form>
+      <p id="po-message" class="message"></p>
+
+      <h3>Current order</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ingredient</th>
+              <th>QTY</th>
+              <th>Cost per unit</th>
+              <th>Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="po-draft-list">
+            <!-- filled by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <p id="po-draft-empty" class="muted">No lines yet. Add ingredients with the form above.</p>
+      <p class="total">Grand total: <strong id="po-grand-total">Rp 0</strong></p>
+      <button id="save-po-button" class="btn btn-primary btn-big">Save purchase order</button>
+
+      <h3>Saved purchase orders</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Supplier</th>
+              <th>Lines</th>
+              <th>Grand total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="po-list">
+            <!-- filled by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <p id="po-empty" class="muted">No purchase orders yet.</p>
+    </section>
+
+    <!-- ===== SUPPLIERS ===== -->
+    <section id="suppliers" data-page="suppliers">
+      <h2>Suppliers</h2>
+      <form id="add-supplier-form" class="form-grid">
+        <label>Name
+          <input id="supplier-name" type="text" required placeholder="e.g. Toko Kopi Jaya">
+        </label>
+        <label>Phone
+          <input id="supplier-phone" type="text" placeholder="e.g. 0812-3456-7890">
+        </label>
+        <label>Notes
+          <input id="supplier-notes" type="text" placeholder="e.g. delivers on Mondays">
+        </label>
+        <button type="submit" class="btn btn-primary">Add supplier</button>
+      </form>
+      <p id="supplier-message" class="message"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Phone</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="supplier-list">
+            <!-- filled by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <p id="supplier-empty" class="muted">No suppliers yet.</p>
+    </section>
+
+    <!-- ===== INGREDIENTS ===== -->
+    <section id="ingredients" data-page="ingredients">
+      <h2>Ingredients</h2>
+      <form id="add-ingredient-form" class="form-grid">
+        <label>Name
+          <input id="ingredient-name" type="text" required placeholder="e.g. Biji Kopi">
+        </label>
+        <label>Unit
+          <input id="ingredient-unit" type="text" list="unit-options" required placeholder="g, ml, pcs">
+        </label>
+        <!-- suggestions for the Unit box; you can still type anything -->
+        <datalist id="unit-options">
+          <option value="g"></option>
+          <option value="kg"></option>
+          <option value="ml"></option>
+          <option value="l"></option>
+          <option value="pcs"></option>
+        </datalist>
+        <label>Default cost per unit (Rp)
+          <input id="ingredient-cost" type="number" min="0" step="any" required placeholder="e.g. 200">
+        </label>
+        <button type="submit" class="btn btn-primary">Add ingredient</button>
+      </form>
+      <p id="ingredient-message" class="message"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Unit</th>
+              <th>Cost per unit</th>
+              <th>Stock</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="ingredient-list">
+            <!-- filled by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <p id="ingredient-empty" class="muted">No ingredients yet.</p>
+    </section>
+
+    <!-- ===== EXPENSES ===== -->
+    <section id="expenses" data-page="expenses">
+      <h2>Expenses</h2>
+      <p class="muted">
+        Add rent, salaries, utilities and other costs here. Purchases appear
+        automatically when a purchase order is saved and cannot be edited here.
+      </p>
+      <form id="add-expense-form" class="form-grid">
+        <label>Date
+          <input id="expense-date" type="date" required>
+        </label>
+        <label>Category
+          <select id="expense-category">
+            <option>Rent</option>
+            <option>Salary</option>
+            <option>Utilities</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>Description
+          <input id="expense-description" type="text" required placeholder="e.g. October rent">
+        </label>
+        <label>Amount (Rp)
+          <input id="expense-amount" type="number" min="0" step="any" required placeholder="e.g. 2000000">
+        </label>
+        <button type="submit" class="btn btn-primary">Add expense</button>
+      </form>
+      <p id="expense-message" class="message"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Description</th>
+              <th>Amount</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="expense-list">
+            <!-- filled by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <p id="expense-empty" class="muted">No expenses yet.</p>
+    </section>
+
+    <!-- ===== WASTE ===== -->
+    <section id="waste" data-page="waste">
+      <h2>Waste</h2>
+      <p class="muted">
+        Record ingredients that were thrown away. The ingredient stock goes down
+        and the cost (QTY x default cost per unit) shows on the dashboard.
+      </p>
+      <form id="add-waste-form" class="form-grid">
+        <label>Date
+          <input id="waste-date" type="date" required>
+        </label>
+        <label>Ingredient
+          <select id="waste-ingredient"></select>
+        </label>
+        <label>QTY
+          <input id="waste-qty" type="number" min="0" step="any" required placeholder="0">
+        </label>
+        <label>Reason
+          <input id="waste-reason" type="text" required placeholder="e.g. expired">
+        </label>
+        <button type="submit" class="btn btn-primary">Save waste</button>
+      </form>
+      <p id="waste-message" class="message"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Ingredient</th>
+              <th>QTY</th>
+              <th>Reason</th>
+              <th>Cost</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="waste-list">
+            <!-- filled by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <p id="waste-empty" class="muted">No waste recorded.</p>
+    </section>
+
+  </main>
+
+  <!-- Load our JavaScript last, so all the HTML above already exists -->
+  <script src="app.js"></script>
+  <!-- Sends a copy of the POS data to the backend for the Telegram reports (optional, see pos-sync.js) -->
+  <script src="pos-sync.js"></script>
+  <script src="ai-team.js"></script>
+
+</body>
+</html>
